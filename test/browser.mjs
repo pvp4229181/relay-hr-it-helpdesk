@@ -25,7 +25,9 @@ try {
   await page.getByText(/14 days/).waitFor({ timeout: 5000 });
   await page.fill("#question", "How do I reset my password?");
   await page.press("#question", "Enter");
-  await page.locator("button.cite").click({ timeout: 5000 });
+  await page
+    .getByRole("button", { name: /IT support guide/ })
+    .click({ timeout: 5000 });
   await page.locator("#details details[open]").waitFor({ timeout: 5000 });
   assert.match(await page.innerText("#details"), /14 characters/);
   await page.click("#close");
@@ -61,6 +63,8 @@ try {
       "My email is fake@example.org. How do I reset my password?",
       /14 characters/,
     ],
+    ["Can you open a ticket for this?", /mock ticket for Password/],
+    ["Yes please", /created for Password/],
   ]) {
     await page.evaluate((q) => {
       window.q = q;

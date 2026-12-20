@@ -651,3 +651,15 @@ details[open] summary {
     font-size: 10px;
   }
 }
+.followup {
+  display: flex;
+  gap: 10px;
+}
+.followup button:first-child {
+  color: #fff;
+  background: #145c4b;
+  border-color: #145c4b;
+}
+.followup button:first-child:hover {
+  background: #0a483b;
+}

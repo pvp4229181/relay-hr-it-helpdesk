@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { inspect, redact, unknown } from "./guard.js";
 import { loadPolicies } from "./retrieval.js";
 import { compose } from "./compose.js";
+import { randomUUID } from "node:crypto";
 
 const State = Annotation.Root({
   plan: Annotation(),
@@ -13,6 +14,17 @@ const State = Annotation.Root({
 });
 export async function createAgent() {
   const docs = await loadPolicies();
+  // Tokens are per turn. Consume synchronously before awaiting MCP to prevent double submits.
+  const pending = new Map();
+  function remember(state) {
+    const now = Date.now();
+    for (const [key, value] of pending)
+      if (value.until <= now) pending.delete(key);
+    if (pending.size >= 500) pending.delete(pending.keys().next().value);
+    const token = randomUUID();
+    pending.set(token, { ...state, until: now + 10 * 60 * 1000 });
+    return token;
+  }
   const client = new Client({ name: "relay", version: "1.0.0" });
   const transport = new StdioClientTransport({
     command: process.execPath,
@@ -116,11 +128,23 @@ export async function createAgent() {
     docs: docs.map(({ tags, ...d }) => ({ ...d, body: redact(d.body) })),
     close: () => client.close(),
     tool,
-    async ask(raw) {
-      const plan = inspect(raw);
+    async ask(raw, token) {
+      const previous = pending.get(token);
+      pending.delete(token);
+      const plan = inspect(
+        raw,
+        previous?.until > Date.now() ? previous : undefined,
+      );
       const { reply } = await graph.invoke({ plan });
+      const topic =
+        plan.category ||
+        (reply.source?.title === "Employee handbook" ? "HR" : "IT");
+      const next =
+        plan.next ||
+        (reply.kind === "policy" ? { stage: "suggest", topic } : null);
       return {
         ...reply,
+        ...(next ? { context: remember(next), stage: next.stage } : {}),
         question:
           reply.kind === "blocked"
             ? "Blocked request"

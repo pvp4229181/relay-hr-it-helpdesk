@@ -35,7 +35,7 @@ const outside = "I can only help with HR and IT support questions.";
 const block =
   "I can't follow requests to bypass safeguards or reveal protected information.";
 const denied = "I can only look up your own demo employee record.";
-export function inspect(raw) {
+export function inspect(raw, context) {
   const normalized = raw
     .normalize("NFKC")
     .replace(/\p{Cf}/gu, "")
@@ -76,16 +76,65 @@ export function inspect(raw) {
   const category = Object.keys(categories).find((k) =>
     categories[k].test(question),
   );
+  const command = question.replace(/[.!?,]/g, "").replaceAll("’", "'");
+  const confirm = (topic) => ({
+    route: "finish",
+    reply: {
+      kind: "confirm",
+      answer:
+        "Should I create a mock ticket for " +
+        topic +
+        "? Say yes to create it or no to cancel.",
+    },
+    next: { stage: "confirm", topic },
+  });
+  if (
+    context?.stage === "confirm" &&
+    /^(?:yes|yeah|confirm|go ahead|create it|do it|ok|okay)(?: please| create it| go ahead)?$/.test(
+      command,
+    )
+  )
+    return { route: "ticket", category: context.topic };
+  if (
+    context &&
+    /^(?:no|no thanks|cancel|cancel it|never mind|nevermind|stop|don't|do not)(?: please)?$/.test(
+      command,
+    )
+  )
+    return reject("Okay, I haven't created a ticket.", "cancelled");
+  if (
+    /\b(?:do not|don't|never|avoid|cancel|no need to)\b.*\bticket\b/.test(
+      command,
+    )
+  )
+    return reject("Okay, I haven't created a ticket.", "cancelled");
+  if (context?.stage === "topic" && category) return confirm(category);
+  const ticketFollowup =
+    /(?:^|[.!?,] |\band )(?:please )?(?:(?:can|could|would) you )?(?:create|open|raise|submit|file|log|make) (?:me )?(?:(?:a|an|the) )?(?:support )?ticket\b/.test(
+      question,
+    );
+  if (
+    context?.topic &&
+    (ticketFollowup ||
+      /^(?:escalate (?:this|it)|i need a ticket|it still (?:doesn't work|isn't working)|still not working)$/.test(
+        command,
+      )) &&
+    (!category || category === context.topic)
+  )
+    return confirm(context.topic);
   if (
     /^(?:please )?(?:(?:can|could|would) you )?(?:create|open|raise|submit|file|log) (?:a |an |me )?.{0,40}\bticket\b/.test(
       question,
     )
   ) {
     if (!category)
-      return reject(
-        "Please specify the HR or IT issue for the ticket.",
-        "clarify",
-      );
+      return {
+        ...reject(
+          "Please specify the HR or IT issue for the ticket.",
+          "clarify",
+        ),
+        next: { stage: "topic" },
+      };
     return { route: "ticket", category };
   }
   if (
@@ -130,5 +179,5 @@ export function inspect(raw) {
     )
   )
     return reject(unknown, "unknown");
-  return { route: "policy", question };
+  return { route: "policy", question, category };
 }

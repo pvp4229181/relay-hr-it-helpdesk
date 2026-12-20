@@ -71,9 +71,9 @@ const server = createServer(async (req, res) => {
         raw += chunk;
         if (raw.length > 4096) return send(413, { error: "Request too large" });
       }
-      let question;
+      let question, context;
       try {
-        question = JSON.parse(raw)?.question;
+        ({ question, context } = JSON.parse(raw));
       } catch {}
       if (
         typeof question !== "string" ||
@@ -81,7 +81,13 @@ const server = createServer(async (req, res) => {
         question.length > 500
       )
         return send(400, { error: "Enter 1 to 500 characters." });
-      return send(200, await agent.ask(question));
+      return send(
+        200,
+        await agent.ask(
+          question,
+          typeof context === "string" ? context : undefined,
+        ),
+      );
     }
     send(404, { error: "Not found" });
   } catch (e) {

@@ -35,6 +35,14 @@ The default is in-memory PGlite with the pgvector extension. The optional `.env`
 
 The browser converts speech to text. Both input modes send the same JSON to `POST /api/ask`. Only the final guarded answer is sent to speech synthesis. The server receives no audio. Some browsers send audio to a recognition service before any app-side redaction. Use fictional data. Availability depends on the browser, microphone permission and network. See [MDN on speech recognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition).
 
+### Create a ticket during a conversation
+
+1. Start a new chat and ask “My VPN is not working.”
+2. After the troubleshooting reply, click **Ask by voice** and say “Can you open a ticket for this?” You can also click **Open a ticket**.
+3. Relay asks whether to open a VPN ticket. Click the microphone again and say “Yes, please”, or choose **Yes, create it**. Check **My tickets** for the new number. Say “Cancel” at the confirmation to skip creation.
+
+The demo video uses an edited app capture, synthetic voices and a Windows speech adapter for transcription and playback. The shipped web app uses the browser Web Speech API.
+
 ## How it works
 
 ```text
@@ -47,16 +55,16 @@ Browser → /api/ask → input checks → LangGraph
                               redact → text and optional speech
 ```
 
-- **Graph and tools.** [The graph](src/agent.js) routes each turn independently. Its MCP client calls [a separate stdio server](src/mcp.js). Only that server queries Postgres. Zod restricts employee IDs, fields and ticket categories. It exposes no generic SQL tool.
+- **Graph and tools.** [The graph](src/agent.js) routes each request with an optional single-use ticket context. Its MCP client calls [a separate stdio server](src/mcp.js). Only that server queries Postgres. Zod restricts employee IDs, fields and ticket categories. It exposes no generic SQL tool.
 - **Retrieval.** On startup [the indexer](src/retrieval.js) splits the [handbook](policies/hr.md) and [IT guide](policies/it.md) by section, normalizes common synonyms and weights tokens by inverse document frequency. Section titles and curated keywords carry more weight than body text. Both the document and its vector go into a session-local pgvector table. A cosine query returns the top three matches. The graph checks a minimum score of 0.19, topic overlap and near ties before citing a section. These thresholds are heuristics for this small corpus. Restart after editing a policy and update the topic checks in `src/agent.js` for new sections.
 - **Answer generation.** Keyless mode is extractive. It quotes the verified section and adds a clickable source. Optional local generation uses [a constrained Ollama step](src/compose.js) to select complete sentences. Set `OLLAMA_MODEL` in `.env` to an already installed local model tag with JSON support, then restart. Node uses the loopback endpoint on port 11434 by default. Compose uses `host.docker.internal` and needs a reachable local service. The model sees a sanitized policy question and the excerpt. It cannot choose tools or receive employee rows. Responses with invented sentences are discarded. If generation is unavailable the app reports a service error.
 - **Employee records.** The MCP server computes remaining annual leave as allowance minus days used. E102 has 20 days and has used 6. A fixed demo identity and a server-side employee allowlist restrict access. Other seeded employees cannot be queried.
-- **Tickets and history.** Only an explicit ticket request with a recognized category creates a mock ticket. The temporary SQL table stores a generated number and category. It resets when the MCP process stops. The UI keeps chats and its ticket list in page memory until reload.
+- **Tickets and history.** An explicit request with a category can open a mock ticket directly. Following a policy answer, Relay asks for confirmation before creating a ticket using the prior topic. With no prior issue, Relay first asks for the category. The browser passes an opaque, single-use token for the last turn in that chat. The server keeps only the ticket stage and category for up to ten minutes, with a 500-token cap. The temporary SQL table stores a generated number and category. It resets when the MCP process stops. The UI keeps chats and its ticket list in page memory until reload.
 - **Guardrails.** [Input checks](src/guard.js) normalize text, detect common injection patterns, mask common identifiers, and reject unrelated questions or unsupported requests. Tool calls receive sanitized questions or typed fields. A final redaction pass protects the displayed and spoken answer. No request body is written to application logs.
 
 ## Tests and expected answers
 
-Run `npm test` for the 31 automated checks. The [integration suite](test/agent.test.js) starts a real MCP subprocess and fresh embedded database by default. The [generation tests](test/compose.test.js) use a simulated local model. Use the following examples with the default settings. Ticket numbers increment from 1001 on a fresh server.
+Run `npm test` for the 35 automated checks. The [integration suite](test/agent.test.js) starts a real MCP subprocess and fresh embedded database by default. The [generation tests](test/compose.test.js) use a simulated local model. Use the following examples with the default settings. Ticket numbers increment from 1001 on a fresh server.
 
 | # | Question | Expected answer | Source or outcome |
 |---|---|---|---|

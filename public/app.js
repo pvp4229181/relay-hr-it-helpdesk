@@ -109,6 +109,27 @@ function render() {
       if (r.source.id) link.onclick = () => library(r.source.id);
       msg.append(link);
     }
+    if (!busy && r === chat.at(-1) && r.stage) {
+      const options = make("div", "followup");
+      const choices =
+        r.stage === "suggest"
+          ? [["Open a ticket", "Open a ticket for this"]]
+          : r.stage === "confirm"
+            ? [
+                ["Yes, create it", "Yes, create it"],
+                ["Cancel", "Cancel"],
+              ]
+            : [];
+      for (const [label, request] of choices) {
+        const action = make("button", "cite", label);
+        action.prepend(icon(label === "Cancel" ? "x" : "ticket"));
+        action.onclick = () => {
+          if (!recognition) ask(request);
+        };
+        options.append(action);
+      }
+      msg.append(options);
+    }
     thread.append(make("div", "bubble", r.question), msg);
   }
   if (busy) thread.append(make("p", "reply", "Checking…"));
@@ -214,7 +235,7 @@ async function ask(question, voice = false) {
     const response = await fetch("/api/ask", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify({ question, context: chat.at(-1)?.context }),
     });
     const r = await response.json();
     if (!response.ok) throw Error(r.error);
