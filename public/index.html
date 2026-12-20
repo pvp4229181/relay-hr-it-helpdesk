@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Relay · HR & IT helpdesk</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <aside id="sidebar">
+      <div class="brand">
+        <img src="/mark.svg" width="35" height="35" alt="" />Relay<button
+          id="collapse"
+          title="Close sidebar"
+          aria-label="Close sidebar"
+        >
+          <i data-i="panel-left"></i>
+        </button>
+      </div>
+      <button id="new"><i data-i="plus"></i>New chat</button>
+      <nav>
+        <button id="library"><i data-i="book-open"></i>Policy library</button>
+        <button id="tickets">
+          <i data-i="ticket"></i>My tickets<span id="count"></span>
+        </button>
+      </nav>
+      <section class="recent">
+        <div class="label">Recent chats</div>
+        <div id="history"></div>
+      </section>
+      <div class="user">
+        <div class="avatar">MC</div>
+        <div><b>Maya Chen</b><small>Employee · E102</small></div>
+        <span class="demo">Demo</span>
+      </div>
+    </aside>
+    <button id="shade" aria-label="Close menu"></button>
+    <main>
+      <header>
+        <button id="expand" title="Open sidebar" aria-label="Open sidebar">
+          <i data-i="panel-left"></i></button
+        ><b>HR &amp; IT helpdesk</b><span class="online">Online</span
+        ><button
+          id="sound"
+          role="switch"
+          aria-checked="true"
+          aria-label="Speak replies"
+        >
+          <i data-i="volume-2"></i><span>Speak replies</span><em></em>
+        </button>
+      </header>
+      <div id="content">
+        <section id="intro">
+          <img class="landscape" src="/hills.svg" alt="" />
+          <h1>How can I help, Maya?</h1>
+          <p>
+            Ask about company policies, check your leave, or get IT support.
+          </p>
+        </section>
+        <section id="thread" aria-live="polite" aria-label="Chat"></section>
+        <div id="entry">
+          <form id="composer">
+            <textarea
+              id="question"
+              rows="2"
+              maxlength="500"
+              aria-label="Ask Relay"
+              placeholder="Ask Relay anything about HR or IT…"
+            ></textarea>
+            <div class="actions">
+              <button type="button" id="mic">
+                <i data-i="mic"></i><span>Ask by voice</span></button
+              ><small id="status" role="status"></small>
+              <button id="send" title="Send message" aria-label="Send message">
+                <i data-i="arrow-up"></i>
+              </button>
+            </div>
+          </form>
+        </div>
+        <section id="ideas" aria-label="Suggested questions"></section>
+      </div>
+      <footer>
+        <i data-i="shield-check"></i>For your privacy, avoid sharing sensitive
+        information.
+      </footer>
+    </main>
+    <dialog>
+      <div class="dialog-top">
+        <h2></h2>
+        <button id="close" aria-label="Close"><i data-i="x"></i></button>
+      </div>
+      <div id="details"></div>
+    </dialog>
+  </body>
+</html>
